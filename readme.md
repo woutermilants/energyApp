@@ -1,0 +1,1 @@
+aws lambda invoke --function-name cost-calculator-prod --payload '{"type":"backfill","projectId":"your-project-id","fromDate":"2022-01-01","toDate":"2026-03-31"}' --cli-binary-format raw-in-base64-out response.json && cat response.json      

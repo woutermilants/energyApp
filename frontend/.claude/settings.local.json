@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -r \"rateId\\\\|subcost\\\\|category\\\\|validFrom\" /Users/woutermilants/IdeaProjects/energyApp/frontend/src --include=*.ts --include=*.tsx)"
+    ]
+  }
+}

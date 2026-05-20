@@ -1,0 +1,106 @@
+type Subcost {
+  key: String!
+  description: String!
+  cost: Float!
+  consumption: Float      # null for fixed costs
+  rate: Float             # null for fixed costs and VAT
+  unit: String
+  peakKw: Float           # capaciteitstarief only
+  baseAmount: Float       # VAT subcost only
+}
+
+type CategoryCost {
+  subcosts: [Subcost!]!
+  total: Float!
+}
+
+type UtilityCost {
+  supplier: CategoryCost!
+  fluvius: CategoryCost!
+  government: CategoryCost!
+  gains: CategoryCost          # injection credits; null for gas
+  total: Float!
+}
+
+type SolarData {
+  productionTotal: Float!
+  injectionDay: Float             # null when no day meter (single-tariff installation)
+  injectionNight: Float           # null when no night meter
+  injectionTotal: Float           # null when injection not measured separately
+  selfConsumed: Float!
+  injectionGainDay: Float         # null when injectionDay is null
+  injectionGainNight: Float       # null when injectionNight is null
+  avoidedCost: Float!
+  totalGain: Float!
+}
+
+type CarData {
+  consumptionDay: Float           # null when no day charging
+  consumptionNight: Float         # null when no night charging
+  costDay: Float                  # null when consumptionDay is null
+  costNight: Float                # null when consumptionNight is null
+  costTotal: Float!
+}
+
+type CostRecord {
+  period: String!             # YYYY-MM-DD | YYYY-MM | YYYY
+  granularity: String!        # DAY | MONTH | YEAR
+  elecOfftakeDay: Float       # null when meter reading absent
+  elecOfftakeNight: Float     # null when meter reading absent
+  elecInjectionDay: Float     # null when meter reading absent
+  elecInjectionNight: Float   # null when meter reading absent
+  gasConsumption: Float       # null when meter reading absent
+  peakKw: Float               # MONTH level only; null for DAY and YEAR
+  solar: SolarData            # null when no solar panels / no production data
+  car: CarData                # null when no EV charging data
+  electricity: UtilityCost   # null when costs not calculated
+  gas: UtilityCost           # null when costs not calculated
+  grandTotal: Float!
+}
+
+type Rate {
+  rateId:      ID!
+  utility:     String!   # ELECTRICITY | GAS
+  category:    String!   # SUPPLIER | FLUVIUS | GOVERNMENT
+  subcost:     String!
+  description: String!
+  value:       Float
+  unit:        String
+  validFrom:   String!
+  validTo:     String
+}
+
+input RateInput {
+  rateId:      ID         # omit to auto-generate on create
+  utility:     String!
+  category:    String!
+  subcost:     String!
+  description: String!
+  value:       Float
+  unit:        String
+  validFrom:   String!
+  validTo:     String
+}
+
+type Query {
+  # Returns up to 10 years of YEAR records (most recent first).
+  # projectId is sourced from the JWT claim custom:projectId — never a client argument.
+  yearlyRecords: [CostRecord!]!
+
+  # Returns all MONTH records for the given year.
+  monthlyRecords(year: Int!): [CostRecord!]!
+
+  # Returns all DAY records for the given year and month.
+  dailyRecords(year: Int!, month: Int!): [CostRecord!]!
+
+  # Returns all rate entries for the authenticated user, sorted by validFrom.
+  rates: [Rate!]!
+}
+
+type Mutation {
+  # Create or update a rate entry. Returns the saved Rate.
+  upsertRate(input: RateInput!): Rate!
+
+  # Delete a rate entry by rateId. Returns the deleted rateId.
+  deleteRate(rateId: ID!): ID!
+}
